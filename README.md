@@ -84,14 +84,18 @@ curl -s $URL/simulacoes/<id>
 
 ## Ver os logs das instâncias
 
+Sem SSH, pelo AWS Systems Manager (no CloudShell):
+
 ```bash
-ssh -i labsuser.pem ec2-user@<ip-publico>
-sudo journalctl -u siminv-trabalho -f      # numa instância de trabalho
-sudo journalctl -u siminv-entrada -f       # numa instância de entrada
+bash cliente/logs.sh                    # últimas 15 linhas de cada instância de trabalho
+bash cliente/logs.sh trabalho 12 -f     # atualiza a cada 5 s (Ctrl+C para sair)
+bash cliente/logs.sh entrada 20         # instâncias do serviço de entrada
 ```
 
-(O `labsuser.pem` é baixado em *AWS Details* no Learner Lab.) A resposta da API também mostra quais instâncias
-processaram cada lote (`lotes_por_instancia`) e o cabeçalho `X-Instancia` mostra qual instância da entrada respondeu.
+Por SSH, se preferir (o `labsuser.pem` é baixado em *AWS Details* no Learner Lab e o IP precisa estar liberado
+em `IP_EQUIPE`): `ssh -i labsuser.pem ec2-user@<ip-publico>` e `sudo journalctl -u siminv-trabalho -f`.
+
+A resposta da API também mostra quais instâncias processaram cada lote (`lotes_por_instancia`) e o cabeçalho `X-Instancia` mostra qual instância da entrada respondeu.
 
 ## Medir o tempo com 1 e com 2 instâncias de trabalho (R2)
 

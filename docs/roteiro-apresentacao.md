@@ -5,12 +5,13 @@
 
 ## Antes da aula (checklist)
 
-- [ ] **≥ 30 min antes:** iniciar o Learner Lab, abrir o CloudShell, `git pull` e `bash infra/implantar.sh`
-      (anotar o horário que o script imprime no fim).
+- [ ] **≥ 40 min antes:** iniciar o Learner Lab (se o Start Lab não pegar, clicar de novo), abrir o CloudShell,
+      `git clone`/`git pull` do repositório e `bash infra/implantar.sh` (~20 min; anotar o horário que o script
+      imprime no fim). Os passos completos estão no `CLAUDE.md`.
 - [ ] Abrir no navegador: página do serviço (endereço do ALB), console do **EC2** (instâncias com a coluna de zona),
       console do **RDS** (primário e réplica), **SQS**, **DynamoDB**, **S3**, e a estimativa da **Pricing Calculator**.
 - [ ] Fazer um `python3 cliente/siminv.py enviar` de aquecimento (instala cache, confere que tudo funciona).
-- [ ] Dois terminais SSH (um em cada instância de trabalho) com `sudo journalctl -u siminv-trabalho -f`.
+- [ ] Uma segunda aba do CloudShell (botão **+**) com os logs ao vivo: `bash cliente/logs.sh trabalho 12 -f`.
 - [ ] Ensaiar o teste de falha uma vez e anotar os tempos no documento.
 - [ ] PDF e link do repositório enviados no Classroom.
 
@@ -22,7 +23,7 @@
 | Arquitetura | 2 min | **Paulo** | Diagrama. Padrão entrada + fila + trabalhadores. Requisito: 1 milhão de cenários leva dezenas de segundos — usuário não espera, e queda de máquina não pode perder nem somar lote duas vezes. Alternativa descartada: REST direto ao trabalhador. Dois serviços, cada um dono dos seus dados (RDS × DynamoDB/S3). |
 | Comunicação | 2 min | **Vithor** | `python3 cliente/siminv.py repetir`: 1ª chamada HTTP 201, 2ª com a mesma chave HTTP 200 "pedido repetido", **mesmo id**; o progresso mostra os lotes em cada instância (zonas a e b) e o cabeçalho `X-Instancia`. Mostrar no código: `timeout=3`, 4 tentativas, `0.5 * 2 ** tentativa`, `ON CONFLICT DO NOTHING`, `ConditionExpression attribute_not_exists`. |
 | Dados | 1,5 min | **João Felipe** | Console do RDS: `siminv-primario` (us-east-1a) e `siminv-replica` (us-east-1b, "Replica"). Tabela de consistência: situação → primário (senão "não encontrada" logo após o envio); ranking → réplica (`python3 cliente/siminv.py ranking` mostra `fonte: replica` e o atraso). DynamoDB com leitura consistente; S3 e SQS com cópias automáticas em várias zonas. |
-| Falha | 2,5 min | **Murilo** | Console do EC2 com as 2 instâncias de trabalho. `python3 cliente/siminv.py falha`: envia 3 milhões de cenários, espera as duas instâncias estarem processando e **encerra uma pela AWS CLI**. Mostrar o log da outra assumindo os lotes; ao final: 3.000.000 cenários, 150 de 150 lotes, horários de envio/falha/conclusão e **tempo de recuperação**. Explicar: tempo de invisibilidade 30 s; mensagem só apagada depois de gravar. |
+| Falha | 2,5 min | **Murilo** | As 2 instâncias de trabalho e a zona de cada uma (console do EC2 ou a tabela que o `implantar.sh` imprimiu). `python3 cliente/siminv.py falha`: envia 3 milhões de cenários, espera as duas instâncias estarem processando e **encerra uma pela AWS CLI**. Na segunda aba do CloudShell (`bash cliente/logs.sh trabalho 12 -f`), mostrar a outra instância assumindo os lotes; ao final: 3.000.000 cenários, 150 de 150 lotes, horários de envio/falha/conclusão e **tempo de recuperação**. Explicar: tempo de invisibilidade 30 s; mensagem só apagada depois de gravar. |
 | Custo | 1 min | **Paulo** | Estimativa da Pricing Calculator: US$ 108,80/mês. Item mais caro: EC2 (US$ 32,93), seguido do RDS com réplica (US$ 30,88). Redução: trabalhadores Spot, escalar por tamanho da fila, DynamoDB no lugar do RDS. |
 
 > Se o teste de falha travar, **não** pare a aplicação antes do pedido (isso zera o critério). Encerrar a instância
