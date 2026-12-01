@@ -1,0 +1,342 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Simulacao de investimentos (Monte Carlo) - servico de entrada, fila SQS e
+  trabalhadores em duas zonas. Criado por infra/implantar.sh.
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubredeA:
+    Type: AWS::EC2::Subnet::Id
+    Description: Sub-rede na zona a (us-east-1a)
+  SubredeB:
+    Type: AWS::EC2::Subnet::Id
+    Description: Sub-rede na zona b (us-east-1b)
+  ZonaA:
+    Type: AWS::EC2::AvailabilityZone::Name
+  ZonaB:
+    Type: AWS::EC2::AvailabilityZone::Name
+  IpEquipe:
+    Type: String
+    Description: Endereco da equipe para SSH, no formato x.x.x.x/32
+  ChaveSSH:
+    Type: String
+    Default: vockey
+  Bucket:
+    Type: String
+    Description: Bucket com o codigo, as cotacoes e os resultados dos lotes
+  ChaveCodigo:
+    Type: String
+    Description: Chave do zip do codigo no bucket (muda a cada versao)
+  Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-x86_64
+  TipoInstancia:
+    Type: String
+    Default: t3.micro
+  ParamSenhaBanco:
+    Type: String
+    Default: /siminv/banco/senha
+  ParamTokenInterno:
+    Type: String
+    Default: /siminv/token-interno
+  CenariosPorLote:
+    Type: Number
+    Default: 20000
+
+Resources:
+  # ------------------------------------------------------------ seguranca
+  SgBalanceador:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ALB - HTTP publico
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+
+  SgEntrada:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Servico de entrada - so o ALB na 8080, SSH so da equipe
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref SgBalanceador }
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref IpEquipe }
+
+  SgTrabalho:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Servico de trabalho - nenhuma entrada alem do SSH da equipe
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref IpEquipe }
+
+  SgBanco:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL - so o grupo de seguranca do servico de entrada
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref SgEntrada }
+
+  # ------------------------------------------------------------ dados
+  FilaMortos:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: siminv-lotes-falhos
+      MessageRetentionPeriod: 1209600
+
+  Fila:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: siminv-lotes
+      # Regra 2: maior que o tempo de um lote (alguns segundos) e da agregacao
+      VisibilityTimeout: 30
+      ReceiveMessageWaitTimeSeconds: 20
+      MessageRetentionPeriod: 86400
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt FilaMortos.Arn
+        maxReceiveCount: 5
+
+  TabelaLotes:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: siminv-lotes
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: simulacao_id, AttributeType: S }
+        - { AttributeName: lote, AttributeType: N }
+      KeySchema:
+        - { AttributeName: simulacao_id, KeyType: HASH }
+        - { AttributeName: lote, KeyType: RANGE }
+      TimeToLiveSpecification:
+        AttributeName: expira_em
+        Enabled: true
+
+  GrupoSubredesBanco:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Sub-redes das zonas a e b
+      SubnetIds: [!Ref SubredeA, !Ref SubredeB]
+
+  BancoPrimario:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: siminv-primario
+      Engine: postgres
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: "20"
+      StorageType: gp2
+      DBName: siminv
+      MasterUsername: siminv
+      # Senha gerada pelo script e guardada no SSM: nunca aparece no repositorio
+      MasterUserPassword: !Sub "{{resolve:ssm-secure:${ParamSenhaBanco}}}"
+      AvailabilityZone: !Ref ZonaA
+      MultiAZ: false
+      BackupRetentionPeriod: 1         # obrigatorio para ter replica de leitura
+      DBSubnetGroupName: !Ref GrupoSubredesBanco
+      VPCSecurityGroups: [!Ref SgBanco]
+      PubliclyAccessible: false
+
+  BancoReplica:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: siminv-replica
+      SourceDBInstanceIdentifier: !Ref BancoPrimario
+      DBInstanceClass: db.t3.micro
+      AvailabilityZone: !Ref ZonaB
+      VPCSecurityGroups: [!Ref SgBanco]
+      PubliclyAccessible: false
+
+  # ------------------------------------------------------------ balanceador
+  Balanceador:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: siminv-alb
+      Scheme: internet-facing
+      Subnets: [!Ref SubredeA, !Ref SubredeB]
+      SecurityGroups: [!Ref SgBalanceador]
+
+  GrupoAlvoEntrada:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: siminv-entrada
+      VpcId: !Ref VpcId
+      Protocol: HTTP
+      Port: 8080
+      TargetType: instance
+      HealthCheckPath: /saude
+      HealthCheckIntervalSeconds: 10
+      HealthCheckTimeoutSeconds: 5
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: "10" }
+
+  Ouvinte:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Balanceador
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - { Type: forward, TargetGroupArn: !Ref GrupoAlvoEntrada }
+
+  # ------------------------------------------------------------ servico de entrada
+  ModeloEntrada:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: siminv-entrada
+      LaunchTemplateData:
+        ImageId: !Ref Ami
+        InstanceType: !Ref TipoInstancia
+        KeyName: !Ref ChaveSSH
+        IamInstanceProfile: { Name: LabInstanceProfile }
+        SecurityGroupIds: [!Ref SgEntrada]
+        MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+        TagSpecifications:
+          - ResourceType: instance
+            Tags: [{ Key: Name, Value: siminv-entrada }]
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euxo pipefail
+            dnf install -y python3-pip unzip
+            mkdir -p /opt/siminv && cd /opt/siminv
+            aws s3 cp "s3://${Bucket}/${ChaveCodigo}" codigo.zip
+            unzip -o codigo.zip
+            python3 -m venv venv
+            venv/bin/pip install -q -r entrada/requirements.txt
+            cat > /etc/siminv-entrada.env <<EOF
+            REGIAO=${AWS::Region}
+            BUCKET=${Bucket}
+            FILA_URL=${Fila}
+            DB_HOST=${BancoPrimario.Endpoint.Address}
+            DB_REPLICA_HOST=${BancoReplica.Endpoint.Address}
+            DB_SENHA_PARAM=${ParamSenhaBanco}
+            TOKEN_INTERNO_PARAM=${ParamTokenInterno}
+            CENARIOS_POR_LOTE=${CenariosPorLote}
+            EOF
+            cat > /etc/systemd/system/siminv-entrada.service <<EOF
+            [Unit]
+            Description=Simulacao de investimentos - servico de entrada
+            After=network-online.target
+            [Service]
+            EnvironmentFile=/etc/siminv-entrada.env
+            WorkingDirectory=/opt/siminv/entrada
+            ExecStart=/opt/siminv/venv/bin/gunicorn -w 2 --threads 4 -b 0.0.0.0:8080 --timeout 30 --access-logfile - app:app
+            Restart=always
+            RestartSec=3
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            systemctl daemon-reload
+            systemctl enable --now siminv-entrada
+
+  GrupoEntrada:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    UpdatePolicy:
+      AutoScalingRollingUpdate:
+        MinInstancesInService: 1
+        MaxBatchSize: 1
+        PauseTime: PT0S
+    Properties:
+      AutoScalingGroupName: siminv-entrada
+      MinSize: "2"
+      MaxSize: "2"
+      DesiredCapacity: "2"
+      VPCZoneIdentifier: [!Ref SubredeA, !Ref SubredeB]   # uma instancia em cada zona
+      LaunchTemplate:
+        LaunchTemplateId: !Ref ModeloEntrada
+        Version: !GetAtt ModeloEntrada.LatestVersionNumber
+      TargetGroupARNs: [!Ref GrupoAlvoEntrada]
+      HealthCheckType: ELB
+      HealthCheckGracePeriod: 300
+
+  # ------------------------------------------------------------ servico de trabalho
+  ModeloTrabalho:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: siminv-trabalho
+      LaunchTemplateData:
+        ImageId: !Ref Ami
+        InstanceType: !Ref TipoInstancia
+        KeyName: !Ref ChaveSSH
+        IamInstanceProfile: { Name: LabInstanceProfile }
+        SecurityGroupIds: [!Ref SgTrabalho]
+        MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+        TagSpecifications:
+          - ResourceType: instance
+            Tags: [{ Key: Name, Value: siminv-trabalho }]
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euxo pipefail
+            dnf install -y python3-pip unzip
+            mkdir -p /opt/siminv && cd /opt/siminv
+            aws s3 cp "s3://${Bucket}/${ChaveCodigo}" codigo.zip
+            unzip -o codigo.zip
+            python3 -m venv venv
+            venv/bin/pip install -q -r trabalhador/requirements.txt
+            cat > /etc/siminv-trabalho.env <<EOF
+            REGIAO=${AWS::Region}
+            BUCKET=${Bucket}
+            FILA_URL=${Fila}
+            TABELA_LOTES=${TabelaLotes}
+            ENTRADA_URL=http://${Balanceador.DNSName}
+            TOKEN_INTERNO_PARAM=${ParamTokenInterno}
+            OMP_NUM_THREADS=1
+            OPENBLAS_NUM_THREADS=1
+            PYTHONUNBUFFERED=1
+            EOF
+            cat > /etc/systemd/system/siminv-trabalho.service <<EOF
+            [Unit]
+            Description=Simulacao de investimentos - servico de trabalho
+            After=network-online.target
+            [Service]
+            EnvironmentFile=/etc/siminv-trabalho.env
+            WorkingDirectory=/opt/siminv/trabalhador
+            ExecStart=/opt/siminv/venv/bin/python trabalhador.py
+            Restart=always
+            RestartSec=3
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            systemctl daemon-reload
+            systemctl enable --now siminv-trabalho
+
+  GrupoTrabalho:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    UpdatePolicy:
+      AutoScalingRollingUpdate:
+        MinInstancesInService: 1
+        MaxBatchSize: 1
+        PauseTime: PT0S
+    Properties:
+      AutoScalingGroupName: siminv-trabalho
+      MinSize: "1"
+      MaxSize: "4"
+      DesiredCapacity: "2"
+      VPCZoneIdentifier: [!Ref SubredeA, !Ref SubredeB]   # uma instancia em cada zona
+      LaunchTemplate:
+        LaunchTemplateId: !Ref ModeloTrabalho
+        Version: !GetAtt ModeloTrabalho.LatestVersionNumber
+      HealthCheckType: EC2
+      HealthCheckGracePeriod: 120
+
+Outputs:
+  Endereco:
+    Description: Endereco publico do servico (ALB)
+    Value: !Sub "http://${Balanceador.DNSName}"
+  FilaUrl:
+    Value: !Ref Fila
+  BancoPrimario:
+    Value: !GetAtt BancoPrimario.Endpoint.Address
+  BancoReplica:
+    Value: !GetAtt BancoReplica.Endpoint.Address
+  TabelaLotes:
+    Value: !Ref TabelaLotes

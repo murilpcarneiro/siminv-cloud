@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulação de investimentos</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1d2330; }
+  h1 { margin-bottom: .2rem; } .sub { color: #666; margin-top: 0; }
+  section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0; }
+  label { display: inline-block; margin: .3rem 1rem .3rem 0; }
+  input, select { padding: .3rem; } input[type=number] { width: 7rem; }
+  button { padding: .45rem 1rem; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #eee; }
+  .barra { height: 14px; background: #eee; border-radius: 7px; overflow: hidden; } .barra div { height: 100%; background: #2a6fdb; }
+  .hist { display: flex; align-items: flex-end; height: 120px; gap: 1px; } .hist div { flex: 1; background: #2a6fdb; } .hist div.neg { background: #c0392b; }
+  code { background: #f4f4f4; padding: 0 .3rem; } .peq { color: #666; font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>Simulação de investimentos</h1>
+<p class="sub">Perda máxima esperada em 1 ano (VaR) por Monte Carlo, com cotações históricas da B3.</p>
+
+<section>
+  <h3>Carteira</h3>
+  <div id="ativos"></div>
+  <label>Valor investido (R$) <input id="valor" type="number" value="100000"></label>
+  <label>Cenários <input id="cenarios" type="number" value="1000000" step="100000"></label>
+  <label>Método <select id="metodo"><option value="gbm">Normal multivariada</option><option value="bootstrap">Bootstrap histórico</option></select></label>
+  <p><button onclick="enviar()">Simular</button> <span id="msg" class="peq"></span></p>
+</section>
+
+<section id="painel" hidden>
+  <h3>Simulação <code id="simid"></code></h3>
+  <p>Situação: <b id="situacao"></b> · lotes <span id="lotes"></span> · <span id="dur" class="peq"></span></p>
+  <div class="barra"><div id="prog" style="width:0"></div></div>
+  <p class="peq">Lotes por instância do serviço de trabalho:</p>
+  <table id="instancias"></table>
+  <div id="res"></div>
+</section>
+
+<section>
+  <h3>Ranking das carteiras (menor risco) <button onclick="ranking()">atualizar</button></h3>
+  <p class="peq" id="fonte"></p>
+  <table id="rank"></table>
+</section>
+
+<script>
+const pct = x => (x * 100).toFixed(2) + '%';
+const brl = x => x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const padrao = { PETR4: 30, VALE3: 25, ITUB4: 20, WEGE3: 15, MGLU3: 10 };
+let timer;
+
+fetch('/ativos').then(r => r.json()).then(lista => {
+  document.getElementById('ativos').innerHTML = lista.map(t =>
+    `<label>${t} <input type="number" min="0" style="width:4rem" data-t="${t}" value="${padrao[t] || 0}">%</label>`).join('');
+});
+
+async function enviar() {
+  const carteira = {};
+  document.querySelectorAll('[data-t]').forEach(i => { if (+i.value > 0) carteira[i.dataset.t] = +i.value; });
+  const corpo = { carteira, valor: +valor.value, cenarios: +cenarios.value, metodo: metodo.value };
+  const chave = crypto.randomUUID();   // a mesma chave em todas as tentativas
+  for (let t = 0; t < 4; t++) {
+    try {
+      const ctl = new AbortController(); const prazo = setTimeout(() => ctl.abort(), 3000);
+      const r = await fetch('/simulacoes', { method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chave }, body: JSON.stringify(corpo) });
+      clearTimeout(prazo);
+      const s = await r.json();
+      if (!r.ok) { msg.textContent = s.erro; return; }
+      msg.textContent = `HTTP ${r.status} · atendido por ${r.headers.get('X-Instancia')}`;
+      acompanhar(s.id); return;
+    } catch (e) { await new Promise(ok => setTimeout(ok, 500 * 2 ** t)); }
+  }
+  msg.textContent = 'serviço indisponível';
+}
+
+function acompanhar(id) {
+  clearInterval(timer); painel.hidden = false; simid.textContent = id; res.innerHTML = '';
+  const tick = async () => {
+    const s = await (await fetch('/simulacoes/' + id)).json();
+    situacao.textContent = s.status; lotes.textContent = `${s.lotes_concluidos}/${s.lotes}`;
+    prog.style.width = (100 * s.lotes_concluidos / s.lotes) + '%';
+    dur.textContent = s.duracao_s ? `duração ${s.duracao_s} s` : '';
+    instancias.innerHTML = Object.entries(s.lotes_por_instancia).map(([i, n]) => `<tr><td>${i}</td><td>${n} lotes</td></tr>`).join('');
+    if (s.status === 'CONCLUIDA') { clearInterval(timer); mostrar(s); ranking(); }
+  };
+  tick(); timer = setInterval(tick, 1500);
+}
+
+function mostrar(s) {
+  const r = s.resultado, h = r.histograma, max = Math.max(...h.contagem);
+  res.innerHTML = `<table>
+    <tr><th>VaR 95% (perda máxima esperada em 1 ano)</th><td><b>${brl(r.var_95_reais)}</b> (${pct(r.var_95_pct)})</td></tr>
+    <tr><th>VaR 99%</th><td>${brl(r.var_99_reais)} (${pct(r.var_99_pct)})</td></tr>
+    <tr><th>CVaR 95% (média dos 5% piores)</th><td>${brl(r.cvar_95_reais)} (${pct(r.cvar_95_pct)})</td></tr>
+    <tr><th>Retorno médio / mediano</th><td>${pct(r.retorno_medio_pct)} / ${pct(r.retorno_mediano_pct)}</td></tr>
+    <tr><th>Probabilidade de perda</th><td>${pct(r.prob_perda)}</td></tr>
+    <tr><th>Drawdown médio / p95</th><td>${pct(r.drawdown_medio_pct)} / ${pct(r.drawdown_p95_pct)}</td></tr>
+    <tr><th>Cenários somados</th><td>${r.cenarios.toLocaleString('pt-BR')}</td></tr></table>
+    <p class="peq">Distribuição do retorno em 1 ano (vermelho = perda):</p>
+    <div class="hist">${h.contagem.map((c, i) => `<div class="${h.bordas[i + 1] <= 0 ? 'neg' : ''}" style="height:${100 * c / max}%" title="${pct(h.bordas[i])} a ${pct(h.bordas[i + 1])}: ${c}"></div>`).join('')}</div>
+    <p class="peq">${pct(h.bordas[0])} … ${pct(h.bordas[h.bordas.length - 1])}</p>`;
+}
+
+async function ranking() {
+  const r = await (await fetch('/ranking')).json();
+  fonte.textContent = `Lido da ${r.fonte}` + (r.atraso_replica_s != null ? ` · atraso da réplica: ${r.atraso_replica_s.toFixed(1)} s` : '');
+  rank.innerHTML = '<tr><th>#</th><th>Carteira</th><th>VaR 95%</th><th>Retorno médio</th></tr>' +
+    r.carteiras.map((c, i) => `<tr><td>${i + 1}</td><td>${Object.entries(c.carteira).map(([t, p]) => `${t} ${(p * 100).toFixed(0)}%`).join(', ')}</td><td>${pct(c.var_95_pct)}</td><td>${pct(c.retorno_medio_pct)}</td></tr>`).join('');
+}
+ranking();
+</script>
+</body>
+</html>
