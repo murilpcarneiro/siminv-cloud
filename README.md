@@ -37,7 +37,7 @@ Detalhes em [docs/arquitetura.md](docs/arquitetura.md). Roteiro da apresentaçã
 2. Clone o repositório e rode o script:
 
    ```bash
-   git clone <URL-DO-REPOSITORIO> && cd simulacao-investimentos
+   git clone https://github.com/murilpcarneiro/siminv-cloud.git && cd siminv-cloud
    bash infra/implantar.sh
    ```
 
