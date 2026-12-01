@@ -4,7 +4,7 @@
 > equipe. Revisem e reescrevam com as palavras de vocês antes de gerar o PDF (máximo de 8 páginas). Os números
 > de tempo foram medidos na AWS em 30/11/2026; refaçam o teste de falha no ensaio.
 
-Sistemas Distribuídos e Paralelos · CESUPA · 2026.2 · Tema D
+Sistemas Distribuídos e Paralelos · CESUPA · 2026.2 · Tema D  
 Equipe: Murilo Pantoja Carneiro, Paulo Ricardo da Rocha Cunha, Vithor dos Santos Santa Rosa, João Felipe da Rocha Soares
 
 ---
@@ -32,7 +32,7 @@ exatamente uma vez.
 **Padrão:** serviço de entrada + fila + trabalhadores.
 
 ```mermaid
-flowchart LR
+flowchart TB
     U[Usuário<br/>navegador / CLI] -- "HTTP REST" --> ALB[Application Load Balancer<br/>verificação de saúde /saude]
     ALB -- "HTTP :8080" --> E1[Entrada · us-east-1a]
     ALB -- "HTTP :8080" --> E2[Entrada · us-east-1b]
@@ -168,14 +168,20 @@ os IPv4 públicos e o ALB custam quase o mesmo que o processamento.
 
 ## 9. Uso de IA
 
-**Ferramenta:** Claude (Anthropic), pelo Claude Code.
+**Ferramenta:** Claude (Anthropic), pelo Claude Code, com acesso ao navegador.
 
-**Onde foi usada:** geração inicial e revisão de [**a equipe deve conferir e ajustar esta lista**]:
+**Código e scripts gerados pela ferramenta** (revisados pela equipe):
+
 - `trabalhador/montecarlo.py`, `trabalhador/trabalhador.py` (laço da fila, escrita condicional, agregação);
 - `entrada/app.py`, `entrada/banco.py`, `entrada/static/index.html`;
 - `infra/template.yaml`, `infra/implantar.sh`, `infra/remover.sh`;
-- `cliente/siminv.py`, `dados/preparar_cotacoes.py`;
+- `cliente/siminv.py`, `dados/preparar_cotacoes.py`, `docs/gerar_pdf.py`;
 - rascunho deste documento e do roteiro da apresentação.
 
-**O que a equipe fez:** [descrever — ex.: escolha do tema e do padrão, revisão do código, testes na AWS, medições,
-estimativa de custo na calculadora, texto final do documento].
+**Operações feitas pela ferramenta em 30/11/2026:** implantação no AWS Academy Learner Lab pelo CloudShell;
+diagnóstico e correção do prazo de leitura do SQS (a simulação caiu de 92,6 s para 14,4 s); medições de tempo
+com 1 e 2 instâncias, teste de falha do trabalho e da entrada; remoção dos recursos; montagem da estimativa na AWS
+Pricing Calculator; criação do repositório no GitHub.
+
+**O que a equipe fez:** [descrever — ex.: escolha do tema e do padrão, revisão e entendimento do código, ensaio
+da demonstração, texto final deste documento].
