@@ -2,6 +2,7 @@
 
 > Divisão sugerida; troquem à vontade. **Todos precisam saber explicar qualquer trecho do código**: na arguição cada
 > um responde uma pergunta sobre uma parte que **não** apresentou.
+> O código explicado, os pontos de fala de cada um e mais perguntas estão em [guia-arguicao.md](guia-arguicao.md).
 
 ## Antes da aula (checklist)
 
