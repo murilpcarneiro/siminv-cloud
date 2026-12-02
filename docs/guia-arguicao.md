@@ -235,41 +235,40 @@ lote padrão `02`, preço de fechamento nas colunas 109–121) e gera `cotacoes.
 
 ## 4. Quem fala o quê
 
-Cada um fala com **as próprias palavras** a partir destes pontos. Tempo total: 10 min.
+Cada um fala com **as próprias palavras** a partir destes pontos. Tempo total: 10 min. Vithor e João Felipe
+ficam com as partes mais técnicas (comunicação, dados e falha), que valem a maior parte dos pontos da apresentação.
 
 | Ordem | Parte | Tempo | Quem |
 |---|---|---|---|
 | 1 | Implantação | 1 min | **Murilo** |
 | 2 | Arquitetura | 2 min | **Paulo** |
 | 3 | Comunicação | 2 min | **Vithor** |
-| 4 | Dados | 1,5 min | **João Felipe** |
-| 5 | Falha | 2,5 min | **Murilo** |
-| 6 | Custo | 1 min | **Paulo** |
+| 4 | Dados | 1,5 min | **Vithor** |
+| 5 | Falha | 2,5 min | **João Felipe** |
+| 6 | Custo | 1 min | **Murilo** |
 
-### Murilo — Implantação (1 min) e Falha (2,5 min)
+Tempo de fala: Vithor 3,5 min · João Felipe 2,5 min · Murilo 2 min · Paulo 2 min.
 
-**Na tela:** saída do `implantar.sh` (horário, endereço, 4 instâncias com zona) e a pilha `siminv` no
-CloudFormation.
+### Murilo — Implantação (1 min) e Custo (1 min)
+
+**Implantação** — na tela: saída do `implantar.sh` (horário, endereço, 4 instâncias com zona) e a pilha `siminv`
+no CloudFormation.
 
 - "Tudo foi criado por este script; nada à mão no console."
 - "A senha do banco e o token interno são gerados pelo script e ficam no SSM. Não há credencial no repositório;
   as instâncias acessam a AWS pelo papel LabRole."
 - Rodar o script de novo: "sem mudanças, ele termina em segundos — é idempotente."
 
-**Falha** — na tela: as 2 instâncias de trabalho com a zona, o terminal do `siminv.py falha` e a segunda aba com
-`logs.sh -f`.
+**Custo** — na tela: a estimativa da Pricing Calculator.
 
-- "Vou mandar 3 milhões de cenários, 150 lotes. As duas instâncias, uma em cada zona, estão processando."
-- Quando o script encerrar a instância: "acabei de encerrar a instância X, com lotes em andamento."
-- "As mensagens que estavam com ela não foram apagadas. Em até 30 s ficam visíveis de novo e a outra instância
-  processa. O que ela já tinha registrado não é refeito."
-- No fim: "150 de 150 lotes, 3 milhões de cenários exatos — nada perdido, nada duplicado. Tempo de recuperação:
-  X s." (no ensaio de 30/11 foram 71 s)
+- US$ 108,80/mês. Item mais caro: EC2 (US$ 32,93), seguido do RDS com réplica (US$ 30,88).
+- Redução: trabalhadores em **Spot** (a fila já tolera perder instância — é o próprio teste de falha); escalar
+  pelo tamanho da fila, até zero; trocar o RDS por DynamoDB (perde-se SQL e a réplica).
 
-**Estude a fundo:** `infra/` inteiro, `cliente/siminv.py` (comando `falha`), 2.3, a tabela de falhas do documento.
+**Estude a fundo:** `infra/` inteiro (template, `implantar.sh`, `remover.sh`), a seção 7 do documento.
 **Rodízio:** estude também **Dados** (2.5 e `banco.py`).
 
-### Paulo — Arquitetura (2 min) e Custo (1 min)
+### Paulo — Arquitetura (2 min)
 
 **Na tela:** o diagrama.
 
@@ -283,19 +282,13 @@ CloudFormation.
 - Paralelismo em dois níveis: vários processos por instância e várias instâncias na mesma fila (26,4 s com 1
   instância, 14,4 s com 2).
 
-**Custo** — na tela: a estimativa da Pricing Calculator.
-
-- US$ 108,80/mês. Item mais caro: EC2 (US$ 32,93), seguido do RDS com réplica (US$ 30,88).
-- Redução: trabalhadores em **Spot** (a fila já tolera perder instância — é o próprio teste de falha); escalar
-  pelo tamanho da fila, até zero; trocar o RDS por DynamoDB (perde-se SQL e a réplica).
-
-**Estude a fundo:** seção 1 deste guia, `docs/arquitetura.md` (seções 2, 3, 7 e 8), `montecarlo.py` (pode cair
+**Estude a fundo:** seção 1 deste guia, `docs/arquitetura.md` (seções 2, 3 e 8), `montecarlo.py` (pode cair
 "como funciona a simulação").
 **Rodízio:** estude também **Comunicação** (2.1 e 2.4).
 
-### Vithor — Comunicação (2 min)
+### Vithor — Comunicação (2 min) e Dados (1,5 min)
 
-**Na tela:** `python3 cliente/siminv.py repetir` e, depois, o código.
+**Comunicação** — na tela: `python3 cliente/siminv.py repetir` e, depois, o código.
 
 - "Cada pedido tem uma chave de idempotência, gerada uma vez. Primeira chamada: HTTP 201. Segunda, com a mesma
   chave — como se a resposta tivesse se perdido: HTTP 200, **mesmo id**, nada novo criado."
@@ -305,14 +298,8 @@ CloudFormation.
   `attribute_not_exists`.
 - Fila × REST: REST para consultas rápidas; fila para o processamento demorado.
 
-**Estude a fundo:** 2.1, 2.2, 2.4, `app.py` (`criar_simulacao`, `enfileirar`, `progresso`, `resultado`),
-`trabalhador.py` (`chamar_entrada`, `registrar_lote`), `cliente/siminv.py` (`chamar`).
-**Rodízio:** estude também **Falha** (2.3 e a tabela de falhas).
-
-### João Felipe — Dados (1,5 min)
-
-**Na tela:** console do RDS (`siminv-primario` em us-east-1a e `siminv-replica` em us-east-1b, função "Réplica"),
-`python3 cliente/siminv.py ranking` e a tabela de dados do documento.
+**Dados** — na tela: console do RDS (`siminv-primario` em us-east-1a e `siminv-replica` em us-east-1b, função
+"Réplica"), `python3 cliente/siminv.py ranking` e a tabela de dados do documento.
 
 - "A situação da simulação vem do **primário**: logo depois de criar, a réplica pode não ter a linha ainda."
 - "O ranking vem da **réplica** — ele aceita alguns segundos de atraso. A API mostra `fonte: replica` e o
@@ -320,8 +307,27 @@ CloudFormation.
 - DynamoDB: leitura **fortemente consistente** na contagem de lotes; replicado em 3 zonas automaticamente.
 - S3 e SQS: cópias automáticas em várias zonas; S3 com consistência forte de leitura após escrita.
 
-**Estude a fundo:** 2.5, `banco.py`, `app.py` (`consultar`, `ranking`), a seção 5 do documento.
-**Rodízio:** estude também **Arquitetura e custo** (seção 1 deste guia, seções 2, 7 e 8 do documento).
+**Estude a fundo:** 2.1, 2.2, 2.4 e 2.5; `app.py` (`criar_simulacao`, `enfileirar`, `consultar`, `ranking`,
+`progresso`, `resultado`), `banco.py`, `trabalhador.py` (`chamar_entrada`, `registrar_lote`), `cliente/siminv.py`
+(`chamar`), a seção 5 do documento.
+**Rodízio:** estude também **Falha** (2.3 e a tabela de falhas).
+
+### João Felipe — Falha (2,5 min)
+
+**Na tela:** as 2 instâncias de trabalho com a zona, o terminal do `siminv.py falha` e a segunda aba do
+CloudShell com `bash cliente/logs.sh trabalho 12 -f`.
+
+- "Vou mandar 3 milhões de cenários, 150 lotes. As duas instâncias, uma em cada zona, estão processando."
+- Quando o script encerrar a instância: "acabei de encerrar a instância X, com lotes em andamento."
+- "As mensagens que estavam com ela não foram apagadas. Em até 30 s ficam visíveis de novo e a outra instância
+  processa. O que ela já tinha registrado não é refeito, porque o registro no DynamoDB recusa lote repetido."
+- No fim: "150 de 150 lotes, 3 milhões de cenários exatos — nada perdido, nada duplicado. Tempo de recuperação:
+  X s." (no ensaio de 30/11 foram 71 s)
+- Se der tempo: "o Auto Scaling já está subindo uma instância nova para repor a que caiu."
+
+**Estude a fundo:** 2.2 e 2.3; `trabalhador.py` inteiro (`laco`, `tratar_lote`, `tratar_agregacao`, `main`),
+`cliente/siminv.py` (comando `falha`), `template.yaml` (fila, ALB, Auto Scaling), a seção 6 do documento.
+**Rodízio:** estude também **Comunicação** (2.1 e 2.4).
 
 ---
 
