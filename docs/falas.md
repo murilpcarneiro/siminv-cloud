@@ -33,7 +33,7 @@ percebe quem decorou. Os prints são do ensaio de 01/12; amanhã os números de 
 
 ![Pilha no CloudFormation](imagens/05-cloudformation.png)
 
-> "No CloudFormation dá para ver os catorze recursos da pilha: fila, banco, réplica, balanceador e os grupos de
+> "No CloudFormation dá para ver os dezessete recursos da pilha: fila, banco, réplica, balanceador e os grupos de
 > instâncias. A senha do banco não está no código: o script gera a senha e guarda no cofre de segredos da AWS,
 > e as máquinas acessam os serviços pelo papel LabRole, sem chave nenhuma. Agora o Paulo explica a arquitetura."
 
