@@ -21,7 +21,8 @@ Clique em **AWS** (ao lado da bolinha verde). Confira no canto superior direito 
 
 ![Console da AWS](imagens/02-console.png)
 
-Clique no ícone **`>_`** da barra de cima. O CloudShell abre como um painel embaixo; para ter a tela cheia, abra
+Clique no ícone **`>_`** da barra de cima. **Dica para o projetor:** no CloudShell, engrenagem →
+Preferências → Tamanho da fonte **Média** (os prints deste guia usam essa fonte). O CloudShell abre como um painel embaixo; para ter a tela cheia, abra
 https://us-east-1.console.aws.amazon.com/cloudshell/home?region=us-east-1 e feche a janela de boas-vindas.
 
 ![CloudShell aberto como painel](imagens/03-cloudshell.png)
@@ -63,7 +64,7 @@ O último a ficar pronto é a **BancoReplica**.
 
 ![Recursos pela linha de comando](imagens/07-recursos-cli.png)
 
-**Fim da implantação** (no ensaio: 19 min). Tire um print desta tela: tem o horário, o endereço do serviço, os dois
+**Fim da implantação** (nos ensaios: 18 a 19 min). Tire um print desta tela: tem o horário, o endereço do serviço, os dois
 bancos e as **4 instâncias** com a zona de cada uma.
 
 ![Implantação concluída](imagens/08-implantacao-concluida.png)
@@ -89,7 +90,7 @@ python3 cliente/siminv.py enviar
 
 - `HTTP 201`: pedido criado e dividido em **50 lotes**.
 - `PROCESSANDO`: quantos lotes cada máquina de trabalho fez (uma em 1a, outra em 1b).
-- `CONCLUÍDA em 14.0 s`, **VaR 95% = R$ 19.082 (19,08%)**: com 95% de confiança, a carteira de R$ 100 mil não
+- `CONCLUÍDA em 14.5 s`, **VaR 95% = R$ 19.132 (19,13%)**: com 95% de confiança, a carteira de R$ 100 mil não
   perde mais que isso em 1 ano.
 - `total de lotes registrados: 50 de 50`.
 
@@ -177,8 +178,8 @@ No fim, leia o registro:
 
 ![Registro do teste de falha](imagens/17-registro-falha.png)
 
-> "A máquina de 1a caiu 4 segundos depois do envio. A de 1b fez os outros 142 lotes. 150 de 150 lotes, 3
-> milhões de cenários: nada perdido, nada duplicado. Tempo de recuperação: 71 segundos. Os lotes que estavam
+> "A máquina de 1b caiu 4 segundos depois do envio. A de 1a fez os outros 142 lotes. 150 de 150 lotes, 3
+> milhões de cenários: nada perdido, nada duplicado. Tempo de recuperação: 74 segundos. Os lotes que estavam
 > na máquina que caiu voltaram para a fila em até 30 segundos, porque a mensagem só é apagada depois de gravar
 > o resultado."
 
@@ -222,14 +223,14 @@ Depois, clique em **End Lab** no Learner Lab.
 
 ---
 
-## Tempos do ensaio de 01/12
+## Tempos dos ensaios de 01/12
 
 | Etapa | Tempo |
 |---|---|
 | Start Lab até a bolinha verde | ~2 min |
-| `implantar.sh` | 19 min |
+| `implantar.sh` | 18 a 19 min |
 | Máquinas prontas depois do script | já estavam (≤ 1 min) |
 | `enviar` (1 milhão de cenários) | 14 s |
 | `repetir` | 15 s |
-| `falha` (3 milhões de cenários) | 73 s no total, recuperação de 71 s |
-| `remover.sh` | 9 min |
+| `falha` (3 milhões de cenários) | 73 a 76 s no total, recuperação de 71 a 74 s |
+| `remover.sh` | 7 a 9 min |

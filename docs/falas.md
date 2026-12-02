@@ -159,8 +159,8 @@ python3 cliente/siminv.py falha
 ![Registro do teste de falha](imagens/17-registro-falha.png)
 
 > "Terminou. Cento e cinquenta de cento e cinquenta lotes, três milhões de cenários: nada perdido, nada
-> duplicado. O tempo entre a falha e a conclusão foi de [tempo da tela] segundos; no ensaio tinham sido setenta
-> e um. E o Auto Scaling já está subindo uma instância nova para repor a que caiu. O Murilo fecha com o custo."
+> duplicado. O tempo entre a falha e a conclusão foi de [tempo da tela] segundos; nos ensaios tinham sido entre setenta
+> e um e setenta e quatro. E o Auto Scaling já está subindo uma instância nova para repor a que caiu. O Murilo fecha com o custo."
 
 ---
 
