@@ -92,7 +92,7 @@ python3 cliente/siminv.py falha
 
 | Aba | Como abrir | Usada por |
 |---|---|---|
-| CloudShell, aba 1 | Já está aberta | Murilo, Vithor, João Felipe |
+| CloudShell, aba 1 | Já está aberta | Murilo, João Felipe, Vithor |
 | CloudShell, aba 2 (logs) | No CloudShell, clique no **+**, rode `cd ~/siminv-cloud` e depois `bash cliente/logs.sh trabalho 12 -f` | João Felipe |
 | CloudFormation | Console → pesquisar "CloudFormation" → pilha `siminv` | Murilo |
 | Diagrama | `docs/arquitetura.pdf` no GitHub, página 1 | Paulo |
@@ -117,7 +117,7 @@ Sem mudanças, ele termina em segundos.
 
 **2. Paulo, Arquitetura (2 min):** mostre o diagrama do PDF. Não roda comando.
 
-**3. Vithor, Comunicação (2 min):** na aba 1 do CloudShell:
+**3. João Felipe, Comunicação (2 min):** na aba 1 do CloudShell:
 
 ```bash
 python3 cliente/siminv.py repetir

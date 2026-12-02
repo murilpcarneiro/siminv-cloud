@@ -235,19 +235,20 @@ lote padrão `02`, preço de fechamento nas colunas 109–121) e gera `cotacoes.
 
 ## 4. Quem fala o quê
 
-Cada um fala com **as próprias palavras** a partir destes pontos. Tempo total: 10 min. Vithor e João Felipe
-ficam com as partes mais técnicas (comunicação, dados e falha), que valem a maior parte dos pontos da apresentação.
+Cada um fala com **as próprias palavras** a partir destes pontos. Tempo total: 10 min. João Felipe fica com a
+maior parte e com as duas partes mais difíceis (comunicação e teste de falha), que juntas valem 0,8 dos 1,7 pontos
+da apresentação.
 
 | Ordem | Parte | Tempo | Quem |
 |---|---|---|---|
 | 1 | Implantação | 1 min | **Murilo** |
 | 2 | Arquitetura | 2 min | **Paulo** |
-| 3 | Comunicação | 2 min | **Vithor** |
+| 3 | Comunicação | 2 min | **João Felipe** |
 | 4 | Dados | 1,5 min | **Vithor** |
 | 5 | Falha | 2,5 min | **João Felipe** |
 | 6 | Custo | 1 min | **Murilo** |
 
-Tempo de fala: Vithor 3,5 min · João Felipe 2,5 min · Murilo 2 min · Paulo 2 min.
+Tempo de fala: João Felipe 4,5 min · Murilo 2 min · Paulo 2 min · Vithor 1,5 min.
 
 ### Murilo — Implantação (1 min) e Custo (1 min)
 
@@ -286,20 +287,10 @@ no CloudFormation.
 "como funciona a simulação").
 **Rodízio:** estude também **Comunicação** (2.1 e 2.4).
 
-### Vithor — Comunicação (2 min) e Dados (1,5 min)
+### Vithor — Dados (1,5 min)
 
-**Comunicação** — na tela: `python3 cliente/siminv.py repetir` e, depois, o código.
-
-- "Cada pedido tem uma chave de idempotência, gerada uma vez. Primeira chamada: HTTP 201. Segunda, com a mesma
-  chave — como se a resposta tivesse se perdido: HTTP 200, **mesmo id**, nada novo criado."
-- Mostrar que as duas chamadas podem ter sido atendidas por instâncias diferentes (`X-Instancia`) e mesmo assim
-  não duplicou — porque a garantia está no banco (`UNIQUE` + `ON CONFLICT`).
-- Mostrar no código: `timeout=3`, 4 tentativas, `0.5 * 2 ** tentativa`, `ON CONFLICT DO NOTHING`,
-  `attribute_not_exists`.
-- Fila × REST: REST para consultas rápidas; fila para o processamento demorado.
-
-**Dados** — na tela: console do RDS (`siminv-primario` em us-east-1a e `siminv-replica` em us-east-1b, função
-"Réplica"), `python3 cliente/siminv.py ranking` e a tabela de dados do documento.
+**Na tela:** console do RDS (`siminv-primario` em us-east-1a e `siminv-replica` em us-east-1b, função "Réplica"),
+`python3 cliente/siminv.py ranking` e a tabela de dados do documento.
 
 - "A situação da simulação vem do **primário**: logo depois de criar, a réplica pode não ter a linha ainda."
 - "O ranking vem da **réplica** — ele aceita alguns segundos de atraso. A API mostra `fonte: replica` e o
@@ -307,27 +298,40 @@ no CloudFormation.
 - DynamoDB: leitura **fortemente consistente** na contagem de lotes; replicado em 3 zonas automaticamente.
 - S3 e SQS: cópias automáticas em várias zonas; S3 com consistência forte de leitura após escrita.
 
-**Estude a fundo:** 2.1, 2.2, 2.4 e 2.5; `app.py` (`criar_simulacao`, `enfileirar`, `consultar`, `ranking`,
-`progresso`, `resultado`), `banco.py`, `trabalhador.py` (`chamar_entrada`, `registrar_lote`), `cliente/siminv.py`
-(`chamar`), a seção 5 do documento.
+**Estude a fundo:** 2.5; `banco.py`, `app.py` (`consultar`, `ranking`), a seção 5 do documento.
 **Rodízio:** estude também **Falha** (2.3 e a tabela de falhas).
 
-### João Felipe — Falha (2,5 min)
+### João Felipe — Comunicação (2 min) e Falha (2,5 min)
 
-**Na tela:** as 2 instâncias de trabalho com a zona, o terminal do `siminv.py falha` e a segunda aba do
-CloudShell com `bash cliente/logs.sh trabalho 12 -f`.
+**Comunicação** — na tela: `python3 cliente/siminv.py repetir` e, depois, o código.
+
+- "Cada pedido tem uma chave de idempotência, gerada uma vez. Primeira chamada: HTTP 201. Segunda, com a mesma
+  chave — como se a resposta tivesse se perdido: HTTP 200, **mesmo id**, nada novo criado."
+- Mostrar que as duas chamadas podem ser atendidas por instâncias diferentes (`X-Instancia`) e mesmo assim não
+  duplica — porque a garantia está no banco (`UNIQUE` + `ON CONFLICT`).
+- Mostrar no código: `timeout=3`, 4 tentativas, `0.5 * 2 ** tentativa`, `ON CONFLICT DO NOTHING`,
+  `attribute_not_exists`.
+- Fila × REST: REST para consultas rápidas; fila para o processamento demorado.
+
+**Falha** — na tela: as 2 instâncias de trabalho com a zona, o terminal do `siminv.py falha` e a segunda aba do
+CloudShell com `bash cliente/logs.sh trabalho 10 -f`.
 
 - "Vou mandar 3 milhões de cenários, 150 lotes. As duas instâncias, uma em cada zona, estão processando."
 - Quando o script encerrar a instância: "acabei de encerrar a instância X, com lotes em andamento."
 - "As mensagens que estavam com ela não foram apagadas. Em até 30 s ficam visíveis de novo e a outra instância
   processa. O que ela já tinha registrado não é refeito, porque o registro no DynamoDB recusa lote repetido."
 - No fim: "150 de 150 lotes, 3 milhões de cenários exatos — nada perdido, nada duplicado. Tempo de recuperação:
-  X s." (no ensaio de 30/11 foram 71 s)
+  X s." (nos ensaios de 30/11 e 01/12 foram 71 s)
 - Se der tempo: "o Auto Scaling já está subindo uma instância nova para repor a que caiu."
 
-**Estude a fundo:** 2.2 e 2.3; `trabalhador.py` inteiro (`laco`, `tratar_lote`, `tratar_agregacao`, `main`),
-`cliente/siminv.py` (comando `falha`), `template.yaml` (fila, ALB, Auto Scaling), a seção 6 do documento.
-**Rodízio:** estude também **Comunicação** (2.1 e 2.4).
+As duas partes usam os mesmos mecanismos: a idempotência que protege o pedido repetido (comunicação) é a mesma
+ideia que impede o lote de contar duas vezes depois da queda (falha).
+
+**Estude a fundo:** 2.1, 2.2, 2.3 e 2.4; `app.py` (`criar_simulacao`, `enfileirar`, `progresso`, `resultado`),
+`trabalhador.py` inteiro (`laco`, `tratar_lote`, `tratar_agregacao`, `chamar_entrada`, `registrar_lote`, `main`),
+`cliente/siminv.py` (`chamar` e o comando `falha`), `template.yaml` (fila, ALB, Auto Scaling), as seções 4 e 6
+do documento.
+**Rodízio:** estude também **Dados** (2.5).
 
 ---
 

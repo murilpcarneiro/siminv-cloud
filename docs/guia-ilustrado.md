@@ -116,7 +116,7 @@ Mostre o diagrama (página 1 do `docs/arquitetura.pdf`) e percorra o caminho de 
 
 A imagem 9 (duas chamadas atendidas por zonas diferentes) também ajuda a mostrar o balanceamento.
 
-### 3. Vithor, Comunicação (2 min)
+### 3. João Felipe, Comunicação (2 min)
 
 ```bash
 python3 cliente/siminv.py repetir
