@@ -3,7 +3,8 @@
 > Divisão sugerida; troquem à vontade. **Todos precisam saber explicar qualquer trecho do código**: na arguição cada
 > um responde uma pergunta sobre uma parte que **não** apresentou.
 > O código explicado, os pontos de fala de cada um e mais perguntas estão em [guia-arguicao.md](guia-arguicao.md).
-> Os comandos exatos do dia, na ordem, estão em [passo-a-passo.md](passo-a-passo.md).
+> Os comandos exatos do dia, na ordem, estão em [passo-a-passo.md](passo-a-passo.md), e com prints de cada etapa
+> em [guia-ilustrado.md](guia-ilustrado.md) (ou no PDF).
 
 ## Antes da aula (checklist)
 

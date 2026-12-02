@@ -54,6 +54,8 @@ ul { margin: 3pt 0; padding-left: 16pt; }
 li { margin: 1.5pt 0; }
 .mermaid { text-align: center; margin: 4pt 0; padding: 0; background: none; break-inside: avoid; }
 .mermaid svg { max-width: 92%; max-height: 100mm; }
+img { width: 100%; height: auto; display: block; margin: 4pt auto 8pt;
+      border: 1px solid #c9cedb; break-inside: avoid; }
 """
 
 

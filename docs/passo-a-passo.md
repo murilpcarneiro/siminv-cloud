@@ -1,6 +1,7 @@
 # Passo a passo do dia da apresentação
 
 Só precisa do navegador; não instala nada no notebook. Comece **45 min antes** da aula.
+A mesma sequência com prints de cada tela está em [guia-ilustrado.md](guia-ilustrado.md).
 
 ---
 
