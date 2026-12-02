@@ -5,6 +5,7 @@
 > O código explicado, os pontos de fala de cada um e mais perguntas estão em [guia-arguicao.md](guia-arguicao.md).
 > Os comandos exatos do dia, na ordem, estão em [passo-a-passo.md](passo-a-passo.md), e com prints de cada etapa
 > em [guia-ilustrado.md](guia-ilustrado.md) (ou no PDF).
+> A fala sugerida de cada um, com a tela de cada momento, está em [falas.md](falas.md).
 
 ## Antes da aula (checklist)
 
