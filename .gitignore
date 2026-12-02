@@ -5,4 +5,4 @@ venv/
 dados/*.ZIP
 *.pem
 .env
-docs/arquitetura.html
+docs/*.html

@@ -1,10 +1,12 @@
-"""Gera docs/arquitetura.pdf a partir de docs/arquitetura.md.
+"""Gera o PDF de um documento Markdown da pasta docs/ (padrão: arquitetura.md).
 
 Requisitos: Python com o pacote `markdown` (pip install markdown) e o Google
 Chrome ou o Microsoft Edge instalados. O diagrama Mermaid é desenhado pelo
 próprio navegador (mermaid.js), então é preciso internet ao gerar.
 
-Uso:  python docs/gerar_pdf.py
+Uso:  python docs/gerar_pdf.py                          # docs/arquitetura.pdf
+      python docs/gerar_pdf.py roteiro-apresentacao.md  # docs/roteiro-apresentacao.pdf
+      python docs/gerar_pdf.py guia-arguicao.md         # docs/guia-arguicao.pdf
 """
 import os
 import re
@@ -15,9 +17,12 @@ import sys
 import markdown
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
-ENTRADA = os.path.join(PASTA, "arquitetura.md")
-HTML = os.path.join(PASTA, "arquitetura.html")
-SAIDA = os.path.join(PASTA, "arquitetura.pdf")
+NOME = os.path.splitext(os.path.basename(sys.argv[1] if len(sys.argv) > 1 else "arquitetura.md"))[0]
+ENTRADA = os.path.join(PASTA, NOME + ".md")
+HTML = os.path.join(PASTA, NOME + ".html")
+SAIDA = os.path.join(PASTA, NOME + ".pdf")
+# no PDF, links relativos do repositório viram links para o GitHub
+GITHUB = "https://github.com/murilpcarneiro/siminv-cloud/blob/main/"
 
 NAVEGADORES = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -66,8 +71,11 @@ def converter():
     corpo = markdown.markdown(texto, extensions=["tables", "fenced_code", "sane_lists"])
     for i, d in enumerate(diagramas):
         corpo = corpo.replace(f"<p>MERMAID_{i}</p>", f'<pre class="mermaid">{d}</pre>')
+    corpo = re.sub(r'href="\.\./', f'href="{GITHUB}', corpo)
+    corpo = re.sub(r'href="([\w-]+\.md)"', lambda m: f'href="{GITHUB}docs/{m.group(1)}"', corpo)
+    titulo = re.search(r"<h1>(.*?)</h1>", corpo)
     html = f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<title>Documento de arquitetura</title><style>{CSS}</style></head><body>{corpo}
+<title>{titulo.group(1) if titulo else NOME}</title><style>{CSS}</style></head><body>{corpo}
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 mermaid.initialize({{ startOnLoad: false, theme: "neutral",
