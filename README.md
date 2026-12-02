@@ -15,7 +15,8 @@ usuário ──HTTP──▶ ALB ──▶ entrada (2 instâncias, zonas a/b) �
                primário (a) + réplica (b)          DynamoDB (lotes) + S3 (resultados dos lotes)
 ```
 
-Detalhes em [docs/arquitetura.md](docs/arquitetura.md). Roteiro da apresentação em
+Detalhes em [docs/arquitetura.md](docs/arquitetura.md). Passo a passo do dia da apresentação em
+[docs/passo-a-passo.md](docs/passo-a-passo.md). Roteiro da apresentação em
 [docs/roteiro-apresentacao.md](docs/roteiro-apresentacao.md).
 
 ## Estrutura

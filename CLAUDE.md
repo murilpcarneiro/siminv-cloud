@@ -21,6 +21,8 @@ multiprocessing, DynamoDB + S3), em us-east-1a e us-east-1b. Detalhes: `README.m
 
 ## Roteiro do dia da apresentação
 
+Versão para pessoas, mais detalhada: `docs/passo-a-passo.md`.
+
 1. **≥ 40 min antes:** Start Lab → console → CloudShell. Rodar:
    ```bash
    rm -rf ~/simulacao-investimentos      # cópia antiga enviada por zip em 30/11, se existir
