@@ -27,6 +27,7 @@ Versão para pessoas, mais detalhada: `docs/passo-a-passo.md`.
    ```bash
    rm -rf ~/simulacao-investimentos      # cópia antiga enviada por zip em 30/11, se existir
    git clone https://github.com/murilpcarneiro/siminv-cloud.git || (cd siminv-cloud && git pull)
+   export IP_EQUIPE=<ip-do-notebook>/32   # https://checkip.amazonaws.com no notebook (R8)
    cd ~/siminv-cloud && bash infra/implantar.sh
    ```
    A implantação leva ~18–20 min (RDS + réplica). Termina imprimindo o endereço do ALB e as 4 instâncias com a

@@ -21,7 +21,7 @@ com retornos diários sorteados a partir das **cotações históricas públicas 
 **Quem usa.** Investidores pessoa física e assessores que querem comparar o risco de carteiras; o ranking mostra
 as carteiras simuladas com menor risco.
 
-**Requisito principal.** Uma simulação de 1 milhão de cenários × 252 dias são ~1,3 bilhão de sorteios por ativo: leva
+**Requisito principal.** Uma simulação de 1 milhão de cenários × 252 dias são 252 milhões de sorteios por ação (cerca de 1,3 bilhão numa carteira de 5 ações): leva
 dezenas de segundos a minutos. O usuário **não pode ficar esperando com a conexão aberta**, e a queda de uma máquina
 no meio do cálculo **não pode perder o pedido nem somar um lote duas vezes** (o VaR ficaria errado). Por isso: pedido
 aceito em menos de 1 s com número de acompanhamento, processamento em lotes paralelos, e cada lote somado
@@ -72,9 +72,9 @@ progresso e resultado chamando a API da entrada. A entrada não lê o DynamoDB n
 | Usuário → entrada `POST /simulacoes` (cliente `siminv.py` e página web) | 3 s | 4 | 0,5 s, 1 s, 2 s (dobra) | Cabeçalho `Idempotency-Key` gerado uma vez por pedido; coluna `chave_idempotencia UNIQUE` + `INSERT ... ON CONFLICT DO NOTHING`. Repetição devolve a mesma simulação com HTTP 200 e `Idempotent-Replay: true`. Mesma chave com outro conteúdo → 422 |
 | Usuário → entrada `GET /simulacoes/{id}`, `GET /ranking` | 3 s | 4 | 0,5 / 1 / 2 s | Leitura: naturalmente repetível |
 | Entrada → RDS (psycopg2) | conexão 3 s; consulta 5 s (`statement_timeout`) | 3 | 0,5 s, 1 s | Escritas são `INSERT ... ON CONFLICT` ou `UPDATE` idempotentes (ver abaixo) |
-| Entrada → SQS `SendMessageBatch` | conexão 2 s; resposta 5 s | 4 (botocore modo *standard*) + reenvio das entradas que falharam no lote | exponencial com variação aleatória | Se a entrada cair entre o INSERT e o envio, a coluna `enfileirada` continua falsa e a repetição do pedido (mesma chave) reenvia os lotes. Lote repetido na fila não tem efeito (próxima linha) |
+| Entrada → SQS `SendMessageBatch` | conexão 2 s; resposta 5 s | 5 (1 + 4 novas; botocore modo *standard*) + reenvio das entradas que falharam no lote | exponencial com variação aleatória | Se a entrada cair entre o INSERT e o envio, a coluna `enfileirada` continua falsa e a repetição do pedido (mesma chave) reenvia os lotes. Lote repetido na fila não tem efeito (próxima linha) |
 | Trabalho ← SQS `ReceiveMessage` / `DeleteMessage` | 20 s de *long polling*, prazo de resposta 30 s (maior que a espera, senão a mensagem é entregue a uma requisição abandonada); tempo de invisibilidade 30 s | até 5 entregas; depois vai para a fila de mensagens mortas | — | A mensagem só é apagada depois de gravar o resultado. Antes de simular, o trabalho consulta o DynamoDB (leitura consistente); o registro usa `PutItem` com `attribute_not_exists` — o 2º registro do mesmo lote é recusado. A seed do lote é fixa: reprocessar gera o mesmo arquivo no S3 |
-| Trabalho → S3, DynamoDB | conexão 2 s; resposta 10 s | 4 (botocore *standard*) | exponencial com variação aleatória | Chave S3 fixa por lote (`lotes/<sim>/<lote>.npy`) e escrita condicional no DynamoDB |
+| Trabalho → S3, DynamoDB | conexão 2 s; resposta 10 s | 5 (1 + 4 novas; botocore *standard*) | exponencial com variação aleatória | Chave S3 fixa por lote (`lotes/<sim>/<lote>.npy`) e escrita condicional no DynamoDB |
 | Trabalho → entrada `PUT /internos/.../progresso` | 3 s | 4 | 0,5 / 1 / 2 s | `GREATEST(lotes_concluidos, n)` e *merge* JSON pela chave do lote: repetir não muda nada. Falha aqui não bloqueia o lote (dado informativo) |
 | Trabalho → entrada `PUT /internos/.../resultado` | 3 s | 4 | 0,5 / 1 / 2 s | `UPDATE ... WHERE status <> 'CONCLUIDA'`: só a primeira entrega conclui. Se todas as tentativas falharem, a mensagem "agregar" não é apagada e volta à fila |
 
@@ -170,13 +170,13 @@ os IPv4 públicos e o ALB custam quase o mesmo que o processamento.
 
 **Ferramenta:** Claude (Anthropic), pelo Claude Code, com acesso ao navegador.
 
-**Código e scripts gerados pela ferramenta** (revisados pela equipe):
+**Código e scripts gerados pela ferramenta:**
 
 - `trabalhador/montecarlo.py`, `trabalhador/trabalhador.py` (laço da fila, escrita condicional, agregação);
 - `entrada/app.py`, `entrada/banco.py`, `entrada/static/index.html`;
 - `infra/template.yaml`, `infra/implantar.sh`, `infra/remover.sh`;
 - `cliente/siminv.py`, `dados/preparar_cotacoes.py`, `docs/gerar_pdf.py`;
-- rascunho deste documento e do roteiro da apresentação.
+- rascunho deste documento, roteiro, guias de estudo e falas da apresentação.
 
 **Operações feitas pela ferramenta em 30/11/2026:** implantação no AWS Academy Learner Lab pelo CloudShell;
 diagnóstico e correção do prazo de leitura do SQS (a simulação caiu de 92,6 s para 14,4 s); medições de tempo

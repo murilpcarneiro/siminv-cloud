@@ -33,7 +33,11 @@ https://us-east-1.console.aws.amazon.com/cloudshell/home?region=us-east-1 e fech
 
 ### 3. Baixar o projeto e implantar (≈ 20 min)
 
+Antes, abra https://checkip.amazonaws.com **no notebook** e copie o número. É ele que pode usar SSH (requisito R8);
+sem essa linha, o script libera o IP do CloudShell, que não é o da equipe.
+
 ```bash
+export IP_EQUIPE=SEU.IP.AQUI/32
 rm -rf ~/simulacao-investimentos ~/siminv-cloud
 git clone https://github.com/murilpcarneiro/siminv-cloud.git && cd ~/siminv-cloud
 bash infra/implantar.sh

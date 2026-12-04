@@ -24,9 +24,11 @@ A mesma sequência com prints de cada tela está em [guia-ilustrado.md](guia-ilu
 
 ### 3. Baixar o projeto e implantar (≈ 20 min, o mais demorado)
 
-Cole no CloudShell e aperte Enter:
+Cole no CloudShell, trocando o IP, e aperte Enter. Antes, abra https://checkip.amazonaws.com **no notebook** e copie o número. É ele que pode usar SSH (requisito R8);
+sem essa linha, o script libera o IP do CloudShell, que não é o da equipe.
 
 ```bash
+export IP_EQUIPE=SEU.IP.AQUI/32
 rm -rf ~/simulacao-investimentos ~/siminv-cloud
 git clone https://github.com/murilpcarneiro/siminv-cloud.git && cd ~/siminv-cloud
 bash infra/implantar.sh
@@ -47,6 +49,7 @@ bash infra/implantar.sh
 rode:
 
 ```bash
+export IP_EQUIPE=SEU.IP.AQUI/32
 cd ~/siminv-cloud && bash infra/implantar.sh
 ```
 

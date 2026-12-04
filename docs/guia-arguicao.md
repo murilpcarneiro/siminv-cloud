@@ -105,8 +105,8 @@ Toda chamada remota tem um prazo e um limite de tentativas:
 | Cliente → entrada | [siminv.py:45-67](../cliente/siminv.py#L45-L67) | 3 s | 4 | 0,5 → 1 → 2 s |
 | Trabalho → entrada (REST) | [trabalhador.py:102-122](../trabalhador/trabalhador.py#L102-L122) | 3 s | 4 | 0,5 → 1 → 2 s |
 | Entrada → RDS | [banco.py:86-103](../entrada/banco.py#L86-L103) | conexão 3 s, consulta 5 s | 3 | 0,5 → 1 s |
-| Serviços → S3, DynamoDB, SQS (envio) | `CONFIG_AWS` ([trabalhador.py:51](../trabalhador/trabalhador.py#L51), [app.py:44](../entrada/app.py#L44)) | conexão 2 s, resposta 5–10 s | 4 | exponencial com variação aleatória (botocore `standard`) |
-| Trabalho ← SQS (receber) | `CONFIG_SQS` ([trabalhador.py:56-58](../trabalhador/trabalhador.py#L56-L58)) | **30 s** | 4 | idem |
+| Serviços → S3, DynamoDB, SQS (envio) | `CONFIG_AWS` ([trabalhador.py:51](../trabalhador/trabalhador.py#L51), [app.py:44](../entrada/app.py#L44)) | conexão 2 s, resposta 5–10 s | 5 (1 + 4 novas) | exponencial com variação aleatória (botocore `standard`) |
+| Trabalho ← SQS (receber) | `CONFIG_SQS` ([trabalhador.py:56-58](../trabalhador/trabalhador.py#L56-L58)) | **30 s** | 5 (1 + 4 novas) | idem |
 
 - `time.sleep(0.5 * 2 ** tentativa)` → 0,5; 1; 2 s: a espera **dobra** para não martelar um serviço que já está
   com problema.
