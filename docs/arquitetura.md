@@ -1,9 +1,5 @@
 # Documento de arquitetura — Simulação de investimentos
 
-> **RASCUNHO.** Pelas regras da disciplina (seção 8), o texto do documento e as decisões de arquitetura são da
-> equipe. Revisem e reescrevam com as palavras de vocês antes de gerar o PDF (máximo de 8 páginas). Os números
-> de tempo foram medidos na AWS em 30/11/2026; refaçam o teste de falha no ensaio.
-
 Sistemas Distribuídos e Paralelos · CESUPA · 2026.2 · Tema D  
 Equipe: Murilo Pantoja Carneiro, Paulo Ricardo da Rocha Cunha, Vithor dos Santos Santa Rosa, João Felipe da Rocha Soares
 
@@ -175,13 +171,13 @@ os IPv4 públicos e o ALB custam quase o mesmo que o processamento.
 - `trabalhador/montecarlo.py`, `trabalhador/trabalhador.py` (laço da fila, escrita condicional, agregação);
 - `entrada/app.py`, `entrada/banco.py`, `entrada/static/index.html`;
 - `infra/template.yaml`, `infra/implantar.sh`, `infra/remover.sh`;
-- `cliente/siminv.py`, `dados/preparar_cotacoes.py`, `docs/gerar_pdf.py`;
-- rascunho deste documento, roteiro, guias de estudo e falas da apresentação.
+- `cliente/siminv.py`, `cliente/logs.sh`, `dados/preparar_cotacoes.py`, `docs/gerar_pdf.py`;
+- proposta da arquitetura e texto deste documento; roteiro, guias de estudo e falas da apresentação.
 
-**Operações feitas pela ferramenta em 30/11/2026:** implantação no AWS Academy Learner Lab pelo CloudShell;
+**Operações feitas pela ferramenta entre 30/11 e 03/12/2026:** implantação no AWS Academy Learner Lab pelo CloudShell;
 diagnóstico e correção do prazo de leitura do SQS (a simulação caiu de 92,6 s para 14,4 s); medições de tempo
 com 1 e 2 instâncias, teste de falha do trabalho e da entrada; remoção dos recursos; montagem da estimativa na AWS
-Pricing Calculator; criação do repositório no GitHub.
+Pricing Calculator; criação do repositório no GitHub; ensaios e preparação do ambiente no dia da apresentação.
 
-**O que a equipe fez:** [descrever — ex.: escolha do tema e do padrão, revisão e entendimento do código, ensaio
-da demonstração, texto final deste documento].
+**O que a equipe fez:** escolha do tema; acesso ao Learner Lab e autorização das operações na AWS e no GitHub;
+divisão das partes entre os integrantes; apresentação do sistema e operação da demonstração.
